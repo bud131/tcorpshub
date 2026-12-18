@@ -1,19 +1,25 @@
 import { NextResponse } from "next/server";
 import Stripe from "stripe";
-
-const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!, {
-  apiVersion: "2024-04-10" as Stripe.LatestApiVersion,
-} as Stripe.StripeConfig);
+import { createUsdPaymentIntent, isValidUsdCents } from "./payment-intent";
 
 export async function POST(req: Request) {
+  let amountCents: unknown;
   try {
-    const { amount } = await req.json();
+    const body = await req.json();
+    amountCents = body?.amountCents;
+  } catch {
+    return NextResponse.json({ error: "Invalid amount" }, { status: 400 });
+  }
 
-    const paymentIntent = await stripe.paymentIntents.create({
-      amount: Math.round(amount * 100), // cents
-      currency: "usd",
-      automatic_payment_methods: { enabled: true },
-    });
+  if (!isValidUsdCents(amountCents)) {
+    return NextResponse.json({ error: "Invalid amount" }, { status: 400 });
+  }
+
+  try {
+    const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!, {
+      apiVersion: "2024-04-10" as Stripe.LatestApiVersion,
+    } as Stripe.StripeConfig);
+    const paymentIntent = await createUsdPaymentIntent(amountCents, (params) => stripe.paymentIntents.create(params));
 
     return NextResponse.json({ clientSecret: paymentIntent.client_secret });
   } catch (error) {

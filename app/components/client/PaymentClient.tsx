@@ -11,12 +11,13 @@ import {
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import Background from "@/components/Background";
+import { usdDollarsToCents } from "@/api/create-payment-intent/payment-intent";
 
 const stripePromise = loadStripe(
   "pk_live_51RQdxAA1aYvwuGmfKYOsuJAcv71FCLFdAp4aK1Hlpr4eFivF6cIE1K7Ki9eRk56D7OMntKORuiHBbW2fGVg4Krll00jSoL5cMs"
 );
 
-function CheckoutForm({ amount }: { amount: number }) {
+function CheckoutForm({ amountCents }: { amountCents: number }) {
   const stripe = useStripe();
   const elements = useElements();
 
@@ -30,7 +31,7 @@ function CheckoutForm({ amount }: { amount: number }) {
     const res = await fetch("/api/create-payment-intent", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ amount }),
+      body: JSON.stringify({ amountCents }),
     });
     const data = await res.json();
 
@@ -189,7 +190,7 @@ export default function PaymentPage() {
                     You will be charged ${amount.toFixed(2)} via Stripe.
                   </p>
                   <Elements stripe={stripePromise}>
-                    <CheckoutForm amount={Math.round(amount * 100)} />
+                    <CheckoutForm amountCents={usdDollarsToCents(amount)} />
                   </Elements>
                 </>
               )}
